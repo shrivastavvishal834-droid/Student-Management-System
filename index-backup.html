@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Management System</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  padding: 25px;
+}
+
+.container {
+  max-width: 950px;
+  margin: auto;
+}
+
+header {
+  background: #1e3a8a;
+  color: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+header p {
+  margin-top: 8px;
+}
+
+.stats {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.stats h2 {
+  color: #2563eb;
+  margin-top: 8px;
+}
+
+.form-box, .table-box {
+  background: white;
+  padding: 22px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 9px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+button {
+  padding: 11px 17px;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+.delete-btn {
+  background: #dc2626;
+  margin: 0;
+}
+
+.edit-btn {
+  background: #0f766e;
+  margin: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+th {
+  background: #eff6ff;
+}
+
+.search {
+  margin-top: 12px;
+}
+
+@media(max-width: 600px) {
+  body { padding: 10px; }
+  .table-box { overflow-x: auto; }
+  table { min-width: 650px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>Student Management System</h1>
+  <p>Manage Your College Student Records</p>
+</header>
+
+<div class="stats">
+  <h3>Total Students</h3>
+  <h2 id="totalStudents">0</h2>
+</div>
+
+<div class="form-box">
+  <h2 id="formTitle">Add New Student</h2>
+
+  <form id="studentForm">
+    <input id="name" type="text"
+      placeholder="Enter Student Name" required>
+
+    <input id="roll" type="text"
+      placeholder="Enter Roll Number" required>
+
+    <input id="branch" type="text"
+      placeholder="Enter Branch (CSE, ECE etc.)" required>
+
+    <input id="email" type="email"
+      placeholder="Enter Email" required>
+
+    <button type="submit" id="submitBtn">
+      Add Student
+    </button>
+    <button type="button" id="cancelBtn"
+      style="display:none;background:#64748b"
+      onclick="cancelEdit()">
+      Cancel Edit
+    </button>
+  </form>
+</div>
+
+<div class="table-box">
+  <h2>Student Records</h2>
+
+  <input class="search" id="search"
+    placeholder="Search by name or roll number...">
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Roll No.</th>
+        <th>Branch</th>
+        <th>Email</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+
+    <tbody id="studentList"></tbody>
+  </table>
+</div>
+
+</div>
+
+<script>
+let students = JSON.parse(
+  localStorage.getItem("students") || "[]"
+);
+
+let editId = null;
+
+const form = document.getElementById("studentForm");
+
+function saveData() {
+  localStorage.setItem(
+    "students",
+    JSON.stringify(students)
+  );
+}
+
+function displayStudents() {
+  const list = document.getElementById("studentList");
+  const query = document.getElementById("search")
+    .value.toLowerCase();
+
+  list.innerHTML = "";
+
+  const filtered = students.filter(s =>
+    s.name.toLowerCase().includes(query) ||
+    s.roll.toLowerCase().includes(query)
+  );
+
+  filtered.forEach(s => {
+    const row = document.createElement("tr");
+
+    [s.name, s.roll, s.branch, s.email].forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    });
+
+    const action = document.createElement("td");
+
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.className = "edit-btn";
+    edit.onclick = () => editStudent(s.id);
+
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.className = "delete-btn";
+    del.onclick = () => deleteStudent(s.id);
+
+    action.appendChild(edit);
+    action.appendChild(del);
+    row.appendChild(action);
+
+    list.appendChild(row);
+  });
+
+  document.getElementById("totalStudents")
+    .textContent = students.length;
+}
+
+form.addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  const student = {
+    id: editId || Date.now(),
+    name: document.getElementById("name").value.trim(),
+    roll: document.getElementById("roll").value.trim(),
+    branch: document.getElementById("branch").value.trim(),
+    email: document.getElementById("email").value.trim()
+  };
+
+  if (students.some(s =>
+    s.roll.toLowerCase() === student.roll.toLowerCase()
+    && s.id !== editId
+  )) {
+    alert("This Roll Number already exists!");
+    return;
+  }
+
+  if (editId !== null) {
+    students = students.map(s =>
+      s.id === editId ? student : s
+    );
+    cancelEdit();
+  } else {
+    students.push(student);
+    form.reset();
+  }
+
+  saveData();
+  displayStudents();
+});
+
+function editStudent(id) {
+  const s = students.find(s => s.id === id);
+
+  if (!s) return;
+
+  editId = id;
+
+  document.getElementById("name").value = s.name;
+  document.getElementById("roll").value = s.roll;
+  document.getElementById("branch").value = s.branch;
+  document.getElementById("email").value = s.email;
+
+  document.getElementById("formTitle").textContent =
+    "Edit Student";
+
+  document.getElementById("submitBtn").textContent =
+    "Update Student";
+
+  document.getElementById("cancelBtn").style.display =
+    "inline-block";
+
+  document.getElementById("name").focus();
+}
+
+function cancelEdit() {
+  editId = null;
+  form.reset();
+
+  document.getElementById("formTitle").textContent =
+    "Add New Student";
+
+  document.getElementById("submitBtn").textContent =
+    "Add Student";
+
+  document.getElementById("cancelBtn").style.display =
+    "none";
+}
+
+function deleteStudent(id) {
+  if (confirm("Are you sure you want to delete?")) {
+    students = students.filter(s => s.id !== id);
+    saveData();
+    displayStudents();
+  }
+}
+
+document.getElementById("search")
+  .addEventListener("input", displayStudents);
+
+displayStudents();
+</script>
+
+</body>
+</html>
